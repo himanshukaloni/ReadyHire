@@ -32,6 +32,8 @@ const interviewReportSchema = z.object({
     })).describe("Day-by-day preparation plan for the candidate"),
 });
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function generateInterviewReport({ resume, selfDescribe, jobDescribe }) {
     const prompt = `Generate an interview report based on the following information:
 
@@ -41,16 +43,37 @@ Self-description: ${selfDescribe}
 
 Job description: ${jobDescribe}`;
 
-    const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash-lite",
-        contents: prompt,
-        config: {
-            responseMimeType: "application/json",
-            responseJsonSchema: z.toJSONSchema(interviewReportSchema),
-        },
-    });
+    const maxRetries = 3;
+    let lastError;
 
-    return interviewReportSchema.parse(JSON.parse(response.text));
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+            const response = await ai.models.generateContent({
+                model: "gemini-3.5-flash-lite",
+                contents: prompt,
+                config: {
+                    responseMimeType: "application/json",
+                    responseJsonSchema: z.toJSONSchema(interviewReportSchema),
+                },
+            });
+
+            return interviewReportSchema.parse(JSON.parse(response.text));
+        } catch (err) {
+            lastError = err;
+            const msg = String(err?.message || "");
+            const isTemporary = err?.status === 503 || msg.includes("503") || msg.includes("UNAVAILABLE");
+
+            if (!isTemporary || attempt === maxRetries) {
+                throw err;
+            }
+
+            const delay = attempt * 2000;
+            console.warn(`gemini-3.5-flash-lite returned 503 (attempt ${attempt}/${maxRetries}). Retrying in ${delay}ms...`);
+            await sleep(delay);
+        }
+    }
+
+    throw lastError;
 }
 
 export default generateInterviewReport;

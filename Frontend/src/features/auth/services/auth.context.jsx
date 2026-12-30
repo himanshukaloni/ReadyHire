@@ -1,34 +1,17 @@
-
-import { createContext, useEffect, useState } from "react";
-import { getme } from "./auth.api";
-
-export const Authcontext = createContext(null);
-
+import { createContext, useEffect, useState } from 'react'
+import * as auth from './auth.service'
+export const AuthContext = createContext(null)
 export function Authprovider({ children }) {
-    const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        const fetchUser = async () => {
-            try {
-                const data = await getme();
-                setUser(data.user);
-            } catch (error) {
-                console.log("User not authenticated");
-                setUser(null);
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchUser();
-    }, []);
-
-    return (
-        <Authcontext.Provider
-            value={{ user, setUser, loading, setLoading }}
-        >
-            {children}
-        </Authcontext.Provider>
-    );
+  const [user, setUser] = useState(null)
+  const [checking, setChecking] = useState(true)
+  useEffect(() => {
+    auth.getMe().then((r) => setUser(r.data.user)).catch(() => {}).finally(() => setChecking(false))
+  }, [])
+  const signIn = async (mode, body) => setUser((await auth[mode](body)).data.user)
+  const signOut = async () => {
+    await auth.logout()
+    sessionStorage.clear()
+    setUser(null)
+  }
+  return <AuthContext.Provider value={{ user, checking, signIn, signOut }}>{children}</AuthContext.Provider>
 }
