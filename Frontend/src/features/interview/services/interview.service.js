@@ -1,7 +1,9 @@
 import axios from "axios";
 
+const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
+
 const API = axios.create({
-  baseURL: "http://localhost:3000/api/interview",
+  baseURL: `${BASE_URL}/api/interview`,
   withCredentials: true,
   timeout: 45000, // 45 seconds ke baad hang hone se rok dega
 });
