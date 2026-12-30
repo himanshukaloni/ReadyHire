@@ -45,9 +45,7 @@ const interviewReportSchema = z.object({
   skillGaps: z
     .array(
       z.object({
-        skill: z
-          .string()
-          .describe("The skill which the candidate is lacking"),
+        skill: z.string().describe("The skill which the candidate is lacking"),
         severity: z
           .enum(["low", "medium", "high"])
           .describe("The severity of the skill gap"),
@@ -58,12 +56,8 @@ const interviewReportSchema = z.object({
   preparationPlan: z
     .array(
       z.object({
-        day: z
-          .number()
-          .describe("The day number of the preparation plan"),
-        focusArea: z
-          .string()
-          .describe("The main focus area for this day"),
+        day: z.number().describe("The day number of the preparation plan"),
+        focusArea: z.string().describe("The main focus area for this day"),
         tasks: z
           .array(z.string())
           .describe("Specific tasks to complete on this day"),
@@ -71,6 +65,111 @@ const interviewReportSchema = z.object({
     )
     .describe("Day-by-day preparation plan for the candidate"),
 });
+
+// Plain JSON Schema (works on both Zod v3 and Zod v4)
+const interviewReportJsonSchema = {
+  type: "object",
+  properties: {
+    matchScore: {
+      type: "number",
+      description:
+        "The match score (0-100) between the candidate and the job description",
+    },
+    technicalQuestions: {
+      type: "array",
+      description: "Technical questions likely to be asked in the interview",
+      items: {
+        type: "object",
+        properties: {
+          technicalQuestion: {
+            type: "string",
+            description: "The technical question that may be asked in the interview",
+          },
+          intention: {
+            type: "string",
+            description: "The intention behind the technical question",
+          },
+          answer: {
+            type: "string",
+            description: "A strong sample answer to the technical question",
+          },
+        },
+        required: ["technicalQuestion", "intention", "answer"],
+      },
+    },
+    behavioralQuestions: {
+      type: "array",
+      description: "The behavioral questions that may be asked in the interview",
+      items: {
+        type: "object",
+        properties: {
+          behavioralQuestion: {
+            type: "string",
+            description: "The behavioral question that may be asked in the interview",
+          },
+          intention: {
+            type: "string",
+            description: "The intention behind the behavioral question",
+          },
+          answer: {
+            type: "string",
+            description: "The answer to the behavioral question",
+          },
+        },
+        required: ["behavioralQuestion", "intention", "answer"],
+      },
+    },
+    skillGaps: {
+      type: "array",
+      description: "Skill gaps identified between the resume and job description",
+      items: {
+        type: "object",
+        properties: {
+          skill: {
+            type: "string",
+            description: "The skill which the candidate is lacking",
+          },
+          severity: {
+            type: "string",
+            enum: ["low", "medium", "high"],
+            description: "The severity of the skill gap",
+          },
+        },
+        required: ["skill", "severity"],
+      },
+    },
+    preparationPlan: {
+      type: "array",
+      description: "Day-by-day preparation plan for the candidate",
+      items: {
+        type: "object",
+        properties: {
+          day: {
+            type: "number",
+            description: "The day number of the preparation plan",
+          },
+          focusArea: {
+            type: "string",
+            description: "The main focus area for this day",
+          },
+          tasks: {
+            type: "array",
+            description: "Specific tasks to complete on this day",
+            items: { type: "string" },
+          },
+        },
+        required: ["day", "focusArea", "tasks"],
+      },
+    },
+  },
+  required: [
+    "matchScore",
+    "technicalQuestions",
+    "behavioralQuestions",
+    "skillGaps",
+    "preparationPlan",
+  ],
+};
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -119,7 +218,7 @@ Job description: ${jobDescribe}`,
         contents,
         config: {
           responseMimeType: "application/json",
-          responseJsonSchema: z.toJSONSchema(interviewReportSchema),
+          responseJsonSchema: interviewReportJsonSchema,
         },
       });
 
