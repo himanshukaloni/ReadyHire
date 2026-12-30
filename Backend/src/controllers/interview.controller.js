@@ -1,4 +1,4 @@
-import { PDFParse } from "pdf-parse";
+import pdfParse from "pdf-parse";
 import interviewReportmodel from "../models/interviewReport.model.js";
 import generateInterviewReport from "../services/ai.service.js"; // apna actual AI service path check kar lena
 
@@ -50,10 +50,12 @@ async function generateReport(req, res) {
       return res.status(400).json({ message: "Resume PDF is required." });
     }
 
-    const parser = new PDFParse({ data: req.file.buffer });
-    const pdfData = await parser.getText();
-    await parser.destroy();
-    const resumeText = pdfData.text || "";
+    // const parser = new PDFParse({ data: req.file.buffer });
+    // const pdfData = await parser.getText();
+    // await parser.destroy();
+    // const resumeText = pdfData.text || "";
+const data = await pdfParse(req.file.buffer);
+const resumeText = data.text;
 
     const aiReport = await generateInterviewReport({
       resume: resumeText,
