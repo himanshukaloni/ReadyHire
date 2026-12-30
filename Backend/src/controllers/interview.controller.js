@@ -4,7 +4,6 @@ import generateInterviewReport from "../services/ai.service.js"; // apna actual 
 
 async function generateReport(req, res) {
   try {
-
     const userId = req.user?.id || req.user?._id;
     if (!userId) {
       return res.status(401).json({ message: "Unauthorized user. Please log in again." });
@@ -46,16 +45,33 @@ async function generateReport(req, res) {
       return res.status(400).json({ message: "Job description and self description are required." });
     }
 
-    if (!req.file) {
+    if (!req.file || !req.file.buffer || req.file.buffer.length === 0) {
       return res.status(400).json({ message: "Resume PDF is required." });
     }
 
-    // const parser = new PDFParse({ data: req.file.buffer });
-    // const pdfData = await parser.getText();
-    // await parser.destroy();
-    // const resumeText = pdfData.text || "";
-const data = await pdfParse(req.file.buffer);
-const resumeText = data.text;
+    if (req.file.mimetype !== "application/pdf") {
+      return res.status(400).json({ message: "Only PDF files are supported." });
+    }
+
+    // Parse PDF safely
+    let resumeText = "";
+    try {
+      const data = await pdfParse(req.file.buffer);
+      resumeText = (data.text || "").trim();
+    } catch (pdfError) {
+      console.error("PDF parse error:", pdfError.message);
+      return res.status(400).json({
+        message:
+          "Could not read this PDF. Please re-save it using Chrome Print → Save as PDF and try again.",
+        error: pdfError.message,
+      });
+    }
+
+    if (!resumeText) {
+      return res.status(400).json({
+        message: "No readable text found in the PDF. Please upload a text-based PDF resume.",
+      });
+    }
 
     const aiReport = await generateInterviewReport({
       resume: resumeText,
