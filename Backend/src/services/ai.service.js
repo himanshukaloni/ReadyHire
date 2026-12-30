@@ -1,0 +1,56 @@
+import { GoogleGenAI } from "@google/genai";
+import { z } from "zod";
+
+const ai = new GoogleGenAI({
+    apiKey: process.env.GOOGLE_API_KEY,
+});
+
+const interviewReportSchema = z.object({
+    matchScore: z.number().describe("The match score (0-100) between the candidate and the job description"),
+
+    technicalQuestions: z.array(z.object({
+        technicalQuestion: z.string().describe("The technical question that may be asked in the interview"),
+        intention: z.string().describe("The intention behind the technical question"),
+        answer: z.string().describe("A strong sample answer to the technical question"),
+    })).describe("Technical questions likely to be asked in the interview"),
+
+    behavioralQuestions: z.array(z.object({
+        behavioralQuestion: z.string().describe("The behavioral question that may be asked in the interview"),
+        intention: z.string().describe("The intention behind the behavioral question"),
+        answer: z.string().describe("The answer to the behavioral question"),
+    })).describe("The behavioral questions that may be asked in the interview"),
+
+    skillGaps: z.array(z.object({
+        skill: z.string().describe("The skill which the candidate is lacking"),
+        severity: z.enum(["low", "medium", "high"]).describe("The severity of the skill gap"),
+    })).describe("Skill gaps identified between the resume and job description"),
+
+    preparationPlan: z.array(z.object({
+        day: z.number().describe("The day number of the preparation plan"),
+        focusArea: z.string().describe("The main focus area for this day"),
+        tasks: z.array(z.string()).describe("Specific tasks to complete on this day"),
+    })).describe("Day-by-day preparation plan for the candidate"),
+});
+
+async function generateInterviewReport({ resume, selfDescribe, jobDescribe }) {
+    const prompt = `Generate an interview report based on the following information:
+
+Resume: ${resume}
+
+Self-description: ${selfDescribe}
+
+Job description: ${jobDescribe}`;
+
+    const response = await ai.models.generateContent({
+        model: "gemini-3.5-flash-lite",
+        contents: prompt,
+        config: {
+            responseMimeType: "application/json",
+            responseJsonSchema: z.toJSONSchema(interviewReportSchema),
+        },
+    });
+
+    return interviewReportSchema.parse(JSON.parse(response.text));
+}
+
+export default generateInterviewReport;

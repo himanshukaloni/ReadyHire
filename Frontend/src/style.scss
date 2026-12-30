@@ -1,0 +1,69 @@
+body{
+          padding: 0;
+          margin: 0;
+          background-color: #131111;
+          color: white;
+          font-family: 'Trebuchet MS', 'Lucida Sans Unicode', 'Lucida Grande', 'Lucida Sans', Arial, sans-serif;
+}
+main{
+          min-height: 100vh;
+          width: 100%;
+          padding: 0;
+          align-items: center;
+          display: flex;
+          justify-content: center;
+          gap: 8px;
+          font-size: larger;
+          
+          .inputfield{
+                    padding: 5px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 2px;
+                    font-size: large;
+                    
+                    
+
+          }
+
+          .inputbox{
+                    width: 25vw;
+                    height: 5vh;
+                    border-radius: 10px;
+                    border-color: black;
+                    
+          }
+
+          button{
+                    width: 25vw;
+                    height: 5vh;
+                    border-radius: 10px;
+                    color: white;
+                    background-color: rgb(255, 3, 3);
+                    font-weight: 600;
+                    font-size: medium;
+                    margin-top: 3vh;
+
+          }
+          p{
+                    font-size: medium;
+                    
+                    
+          }
+          a{
+                    color: red;
+                    text-decoration: none;
+          }
+          form{
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+          }
+         
+          
+
+
+}
+
+
+
