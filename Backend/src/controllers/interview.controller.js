@@ -1,4 +1,3 @@
-import pdfParse from "pdf-parse";
 import interviewReportmodel from "../models/interviewReport.model.js";
 import generateInterviewReport from "../services/ai.service.js"; // apna actual AI service path check kar lena
 
@@ -53,35 +52,19 @@ async function generateReport(req, res) {
       return res.status(400).json({ message: "Only PDF files are supported." });
     }
 
-    // Parse PDF safely
-    let resumeText = "";
-    try {
-      const data = await pdfParse(req.file.buffer);
-      resumeText = (data.text || "").trim();
-    } catch (pdfError) {
-      console.error("PDF parse error:", pdfError.message);
-      return res.status(400).json({
-        message:
-          "Could not read this PDF. Please re-save it using Chrome Print → Save as PDF and try again.",
-        error: pdfError.message,
-      });
-    }
-
-    if (!resumeText) {
-      return res.status(400).json({
-        message: "No readable text found in the PDF. Please upload a text-based PDF resume.",
-      });
-    }
+    // Convert PDF buffer directly to base64 for Gemini (bypasses pdf-parse completely)
+    const resumeBase64 = req.file.buffer.toString("base64");
 
     const aiReport = await generateInterviewReport({
-      resume: resumeText,
+      resumeBase64,
+      resumeMimeType: req.file.mimetype,
       selfDescribe,
       jobDescribe,
     });
 
     const interviewReport = await interviewReportmodel.create({
       user: userId,
-      resume: resumeText,
+      resume: req.file.originalname || "Uploaded PDF Resume",
       jobDescribe,
       selfDescribe,
       ...aiReport,
@@ -92,6 +75,7 @@ async function generateReport(req, res) {
       interviewReport,
     });
   } catch (error) {
+    console.error("Generate report error:", error);
     return res.status(500).json({
       message: "Failed to generate interview report",
       error: error.message || String(error),

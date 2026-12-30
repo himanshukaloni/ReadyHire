@@ -2,78 +2,147 @@ import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 
 const ai = new GoogleGenAI({
-    apiKey: process.env.GOOGLE_API_KEY,
+  apiKey: process.env.GOOGLE_API_KEY,
 });
 
 const interviewReportSchema = z.object({
-    matchScore: z.number().describe("The match score (0-100) between the candidate and the job description"),
+  matchScore: z
+    .number()
+    .describe("The match score (0-100) between the candidate and the job description"),
 
-    technicalQuestions: z.array(z.object({
-        technicalQuestion: z.string().describe("The technical question that may be asked in the interview"),
-        intention: z.string().describe("The intention behind the technical question"),
-        answer: z.string().describe("A strong sample answer to the technical question"),
-    })).describe("Technical questions likely to be asked in the interview"),
+  technicalQuestions: z
+    .array(
+      z.object({
+        technicalQuestion: z
+          .string()
+          .describe("The technical question that may be asked in the interview"),
+        intention: z
+          .string()
+          .describe("The intention behind the technical question"),
+        answer: z
+          .string()
+          .describe("A strong sample answer to the technical question"),
+      })
+    )
+    .describe("Technical questions likely to be asked in the interview"),
 
-    behavioralQuestions: z.array(z.object({
-        behavioralQuestion: z.string().describe("The behavioral question that may be asked in the interview"),
-        intention: z.string().describe("The intention behind the behavioral question"),
-        answer: z.string().describe("The answer to the behavioral question"),
-    })).describe("The behavioral questions that may be asked in the interview"),
+  behavioralQuestions: z
+    .array(
+      z.object({
+        behavioralQuestion: z
+          .string()
+          .describe("The behavioral question that may be asked in the interview"),
+        intention: z
+          .string()
+          .describe("The intention behind the behavioral question"),
+        answer: z
+          .string()
+          .describe("The answer to the behavioral question"),
+      })
+    )
+    .describe("The behavioral questions that may be asked in the interview"),
 
-    skillGaps: z.array(z.object({
-        skill: z.string().describe("The skill which the candidate is lacking"),
-        severity: z.enum(["low", "medium", "high"]).describe("The severity of the skill gap"),
-    })).describe("Skill gaps identified between the resume and job description"),
+  skillGaps: z
+    .array(
+      z.object({
+        skill: z
+          .string()
+          .describe("The skill which the candidate is lacking"),
+        severity: z
+          .enum(["low", "medium", "high"])
+          .describe("The severity of the skill gap"),
+      })
+    )
+    .describe("Skill gaps identified between the resume and job description"),
 
-    preparationPlan: z.array(z.object({
-        day: z.number().describe("The day number of the preparation plan"),
-        focusArea: z.string().describe("The main focus area for this day"),
-        tasks: z.array(z.string()).describe("Specific tasks to complete on this day"),
-    })).describe("Day-by-day preparation plan for the candidate"),
+  preparationPlan: z
+    .array(
+      z.object({
+        day: z
+          .number()
+          .describe("The day number of the preparation plan"),
+        focusArea: z
+          .string()
+          .describe("The main focus area for this day"),
+        tasks: z
+          .array(z.string())
+          .describe("Specific tasks to complete on this day"),
+      })
+    )
+    .describe("Day-by-day preparation plan for the candidate"),
 });
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function generateInterviewReport({ resume, selfDescribe, jobDescribe }) {
-    const prompt = `Generate an interview report based on the following information:
+async function generateInterviewReport({
+  resumeBase64,
+  resumeMimeType,
+  resume,
+  selfDescribe,
+  jobDescribe,
+}) {
+  const contents = [];
 
-Resume: ${resume}
+  if (resumeBase64) {
+    contents.push({
+      inlineData: {
+        data: resumeBase64,
+        mimeType: resumeMimeType || "application/pdf",
+      },
+    });
+    contents.push({
+      text: `Generate an interview report based on the attached resume PDF and the following information:
 
 Self-description: ${selfDescribe}
 
-Job description: ${jobDescribe}`;
+Job description: ${jobDescribe}`,
+    });
+  } else {
+    contents.push({
+      text: `Generate an interview report based on the following information:
 
-    const maxRetries = 3;
-    let lastError;
+Resume: ${resume || ""}
 
-    for (let attempt = 1; attempt <= maxRetries; attempt++) {
-        try {
-            const response = await ai.models.generateContent({
-                model: "gemini-3.5-flash-lite",
-                contents: prompt,
-                config: {
-                    responseMimeType: "application/json",
-                    responseJsonSchema: z.toJSONSchema(interviewReportSchema),
-                },
-            });
+Self-description: ${selfDescribe}
 
-            return interviewReportSchema.parse(JSON.parse(response.text));
-        } catch (err) {
-            lastError = err;
-            const msg = String(err?.message || "");
-            const isTemporary = err?.status === 503 || msg.includes("503") || msg.includes("UNAVAILABLE");
+Job description: ${jobDescribe}`,
+    });
+  }
 
-            if (!isTemporary || attempt === maxRetries) {
-                throw err;
-            }
+  const maxRetries = 3;
+  let lastError;
 
-            const delay = attempt * 2000;
-            console.warn(`gemini-3.5-flash-lite returned 503 (attempt ${attempt}/${maxRetries}). Retrying in ${delay}ms...`);
-            await sleep(delay);
-        }
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: "gemini-3.5-flash-lite",
+        contents,
+        config: {
+          responseMimeType: "application/json",
+          responseJsonSchema: z.toJSONSchema(interviewReportSchema),
+        },
+      });
+
+      return interviewReportSchema.parse(JSON.parse(response.text));
+    } catch (err) {
+      lastError = err;
+      const msg = String(err?.message || "");
+      const isTemporary =
+        err?.status === 503 || msg.includes("503") || msg.includes("UNAVAILABLE");
+
+      if (!isTemporary || attempt === maxRetries) {
+        throw err;
+      }
+
+      const delay = attempt * 2000;
+      console.warn(
+        `gemini-3.5-flash-lite returned 503 (attempt ${attempt}/${maxRetries}). Retrying in ${delay}ms...`
+      );
+      await sleep(delay);
     }
+  }
 
-    throw lastError;
+  throw lastError;
 }
 
 export default generateInterviewReport;
