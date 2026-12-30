@@ -1,4 +1,4 @@
-import pdfParse from "pdf-parse";
+import { PDFParse } from "pdf-parse";
 import interviewReportmodel from "../models/interviewReport.model.js";
 import generateInterviewReport from "../services/ai.service.js"; // apna actual AI service path check kar lena
 
